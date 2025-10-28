@@ -3,7 +3,8 @@ const express = require('express');
 const mongoose = require('mongoose');
 const cors = require('cors');
 
-const jobRoutes = require('./routes/jobs');
+const jobRoutes = require('./routes/Jobs');
+const authRoutes = require('./routes/auth');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -14,6 +15,7 @@ app.use(express.json());
 
 // Routes
 app.use('/api/jobs', jobRoutes);
+app.use('/api/auth', authRoutes);
 
 // Root
 app.get('/', (req, res) => res.send('JobTrackr API is running'));
