@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react';
 import API from '../api/axios';
+import JobStatusPieChart from '../components/charts/JobStatusPieChart';
+import JobApplicationsBarChart from '../components/charts/JobApplicationsBarChart';
+import { motion, AnimatePresence } from 'framer-motion';
 
 export default function Dashboard() {
   const [jobs, setJobs] = useState([]);
@@ -12,30 +15,51 @@ export default function Dashboard() {
   });
   const [editingId, setEditingId] = useState(null);
   const [filter, setFilter] = useState('All');
+  const [showCharts, setShowCharts] = useState(false);
 
   const fetchJobs = async () => {
-    const res = await API.get('/jobs');
-    setJobs(res.data);
+    try {
+      const res = await API.get('/jobs');
+      setJobs(res.data);
+    } catch (error) {
+      console.error('Error fetching jobs:', error);
+    }
   };
 
-  useEffect(() => { fetchJobs(); }, []);
+  useEffect(() => {
+    fetchJobs();
+  }, []);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (editingId) {
-      await API.put(`/jobs/${editingId}`, form);
-    } else {
-      await API.post('/jobs', form);
+    try {
+      if (editingId) {
+        await API.put(`/jobs/${editingId}`, form);
+      } else {
+        await API.post('/jobs', form);
+      }
+      setForm({
+        company: '',
+        position: '',
+        location: '',
+        status: 'Applied',
+        notes: '',
+      });
+      setEditingId(null);
+      fetchJobs();
+    } catch (error) {
+      console.error('Error submitting form:', error);
     }
-    setForm({ company: '', position: '', location: '', status: 'Applied', notes: '' });
-    setEditingId(null);
-    fetchJobs();
   };
 
   const handleDelete = async (id) => {
     if (!confirm('Delete this job?')) return;
-    await API.delete(`/jobs/${id}`);
-    fetchJobs();
+    try {
+      await API.delete(`/jobs/${id}`);
+      fetchJobs();
+    } catch (error) {
+      console.error('Error deleting job:', error);
+    }
   };
 
   const handleEdit = (job) => {
@@ -54,7 +78,9 @@ export default function Dashboard() {
 
   return (
     <div className="min-h-screen bg-gray-50 p-6">
-      <h1 className="text-3xl font-bold mb-6 text-center">Your Job Applications</h1>
+      <h1 className="text-3xl font-bold mb-6 text-center">
+        Your Job Applications
+      </h1>
 
       {/* Add/Edit Form */}
       <form
@@ -105,72 +131,127 @@ export default function Dashboard() {
         </div>
         <button
           type="submit"
-          className="mt-4 bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700"
+          className="mt-4 bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 transition"
         >
           {editingId ? 'Update Job' : 'Add Job'}
         </button>
       </form>
 
-      {/* Filter */}
-      <div className="flex justify-center mb-4">
-        {['All', 'Applied', 'Interview', 'Offer', 'Rejected'].map((status) => (
-          <button
-            key={status}
-            onClick={() => setFilter(status)}
-            className={`px-3 py-1 mx-1 rounded ${
-              filter === status ? 'bg-blue-600 text-white' : 'bg-gray-200'
-            }`}
-          >
-            {status}
-          </button>
-        ))}
-      </div>
+      {/* Toggle + Filters */}
+      <div className="flex flex-wrap justify-center mb-6 gap-2">
+        {/* Toggle Button */}
+        <button
+          onClick={() => setShowCharts(!showCharts)}
+          className="px-4 py-2 bg-indigo-600 text-white rounded hover:bg-indigo-700 transition"
+        >
+          {showCharts ? 'View Job List' : 'View Charts'}
+        </button>
 
-      {/* Job List */}
-      <div className="max-w-3xl mx-auto">
-        {filteredJobs.map((job) => (
-          <div
-            key={job._id}
-            className={`p-4 mb-3 rounded-lg shadow bg-white border-l-4 ${
-              job.status === 'Interview'
-                ? 'border-yellow-400'
-                : job.status === 'Offer'
-                ? 'border-green-500'
-                : job.status === 'Rejected'
-                ? 'border-red-500'
-                : 'border-gray-400'
-            }`}
+        {/* Show filters only in Job List View */}
+        {!showCharts && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.3 }}
+            className="flex gap-2 flex-wrap justify-center"
           >
-            <h3 className="text-lg font-semibold">{job.position}</h3>
-            <p className="text-sm text-gray-600">
-              {job.company} — {job.location || 'N/A'}
-            </p>
-            <p className="text-sm mt-1">
-              <strong>Status:</strong> {job.status}
-            </p>
-            {job.notes && (
-              <p className="text-sm text-gray-700 italic mt-1">"{job.notes}"</p>
-            )}
-            <div className="mt-3">
+            {['All', 'Applied', 'Interview', 'Offer', 'Rejected'].map((status) => (
               <button
-                onClick={() => handleEdit(job)}
-                className="px-2 py-1 text-sm bg-yellow-400 rounded mr-2"
+                key={status}
+                onClick={() => setFilter(status)}
+                className={`px-3 py-1 rounded ${
+                  filter === status
+                    ? 'bg-blue-600 text-white'
+                    : 'bg-gray-200 hover:bg-gray-300'
+                }`}
               >
-                Edit
+                {status}
               </button>
-              <button
-                onClick={() => handleDelete(job._id)}
-                className="px-2 py-1 text-sm bg-red-500 text-white rounded"
-              >
-                Delete
-              </button>
-            </div>
-          </div>
-        ))}
-        {filteredJobs.length === 0 && (
-          <p className="text-center text-gray-500">No jobs found.</p>
+            ))}
+          </motion.div>
         )}
       </div>
+
+      {/* Animated Sections */}
+      <AnimatePresence mode="wait">
+        {!showCharts ? (
+          <motion.div
+            key="jobs"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            transition={{ duration: 0.3 }}
+          >
+            {/* Job List */}
+            <div className="max-w-3xl mx-auto">
+              {filteredJobs.map((job) => (
+                <div
+                  key={job._id}
+                  className={`p-4 mb-3 rounded-lg shadow bg-white border-l-4 ${
+                    job.status === 'Interview'
+                      ? 'border-yellow-400'
+                      : job.status === 'Offer'
+                      ? 'border-green-500'
+                      : job.status === 'Rejected'
+                      ? 'border-red-500'
+                      : 'border-gray-400'
+                  }`}
+                >
+                  <h3 className="text-lg font-semibold">{job.position}</h3>
+                  <p className="text-sm text-gray-600">
+                    {job.company} — {job.location || 'N/A'}
+                  </p>
+                  <p className="text-sm mt-1">
+                    <strong>Status:</strong> {job.status}
+                  </p>
+                  {job.notes && (
+                    <p className="text-sm text-gray-700 italic mt-1">
+                      "{job.notes}"
+                    </p>
+                  )}
+                  <div className="mt-3">
+                    <button
+                      onClick={() => handleEdit(job)}
+                      className="px-2 py-1 text-sm bg-yellow-400 rounded mr-2 hover:bg-yellow-500"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      onClick={() => handleDelete(job._id)}
+                      className="px-2 py-1 text-sm bg-red-500 text-white rounded hover:bg-red-600"
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </div>
+              ))}
+              {filteredJobs.length === 0 && (
+                <p className="text-center text-gray-500">No jobs found.</p>
+              )}
+            </div>
+          </motion.div>
+        ) : (
+          <motion.div
+            key="charts"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            transition={{ duration: 0.3 }}
+          >
+            {/* Charts */}
+            {jobs.length > 0 ? (
+              <div className="max-w-5xl mx-auto mt-6 grid grid-cols-1 md:grid-cols-2 gap-6">
+                <JobStatusPieChart jobs={jobs} />
+                <JobApplicationsBarChart jobs={jobs} />
+              </div>
+            ) : (
+              <p className="text-center text-gray-500">
+                No job data for charts yet.
+              </p>
+            )}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
