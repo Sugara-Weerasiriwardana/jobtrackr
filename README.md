@@ -72,9 +72,11 @@ npm run dev
 
 ## 📁 Folder Structure
 
+```bash
 JobTrackr/
 │
 ├─ backend/          # Express server, MongoDB models, routes
 ├─ frontend/         # React app, pages, components
 ├─ README.md
 └─ .gitignore
+```
