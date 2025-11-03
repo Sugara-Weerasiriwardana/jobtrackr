@@ -38,10 +38,11 @@ A web application to track and manage your job applications. Build with **React*
 
 ```bash
 git clone https://github.com/<your-username>/JobTrackr.git
-cd JobTrackr
+cd JobTrackr 
+```
 
 2. Install dependencies:
-
+```bash
 # Backend
 cd backend
 npm install
@@ -49,11 +50,16 @@ npm install
 # Frontend
 cd ../frontend
 npm install
-
+```
+3. Create a .env file in the backend folder:
+```bash
 MONGO_URI=your_mongodb_connection_string
 JWT_SECRET=your_jwt_secret
 PORT=5000
+```
 
+4. Run the project:
+```bash
 # Backend
 cd backend
 npm run dev
@@ -61,6 +67,10 @@ npm run dev
 # Frontend
 cd ../frontend
 npm run dev
+```
+
+
+## 📁 Folder Structure
 
 JobTrackr/
 │
